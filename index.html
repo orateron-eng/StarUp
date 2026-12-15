@@ -129,8 +129,39 @@ body {
   border-radius: 999px; padding: 9px 15px;
   font-weight: 800; font-size: 15px;
   backdrop-filter: blur(10px); transition: transform .15s;
+  /* золотой текст баланса */
+  background-clip: unset;
+}
+.balance-pill #balanceText {
+  background: linear-gradient(105deg, #f6d365 0%, #fbbf24 38%, #fff3b0 50%, #fbbf24 62%, #b8860b 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* бликовая волна слева→направо под наклоном */
+.balance-pill::after {
+  content: ''; position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(105deg,
+    transparent 20%,
+    rgba(255,255,255,.0) 38%,
+    rgba(255,243,176,.55) 46%,
+    rgba(255,255,255,.75) 50%,
+    rgba(255,243,176,.55) 54%,
+    rgba(255,255,255,.0) 62%,
+    transparent 80%);
+  background-size: 220% 100%;
+  background-position: 120% 0;
+  background-repeat: no-repeat;
+  animation: goldSweep 4.2s ease-in-out infinite;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  mix-blend-mode: screen;
+}
+@keyframes goldSweep {
+  0%   { background-position: 130% 0; }
+  55%  { background-position: -130% 0; }
+  100% { background-position: -130% 0; }
 }
 .balance-pill:active { transform: scale(.93); }
+.balance-pill:active::after { animation: none; }
 .balance-pill .plus {
   position: absolute; top: -7px; right: -5px;
   width: 20px; height: 20px; border-radius: 50%;
@@ -217,10 +248,96 @@ body {
   background: linear-gradient(135deg, rgba(124,92,255,.9), rgba(79,140,255,.9));
   box-shadow: var(--shadow-glow);
 }
-.hero::before {
-  content: '⭐'; position: absolute; right: -10px; top: -20px; font-size: 110px;
-  opacity: .16; transform: rotate(18deg);
+.hero::before { content: none; }
+/* живая большая звезда справа в герое */
+.hero { overflow: hidden; }
+.hero { display: flex; align-items: center; gap: 10px; }
+.hero h1, .hero p { position: relative; z-index: 2; flex: 1; min-width: 0; }
+.hero-star-wrap {
+  position: relative; flex: 0 0 92px; width: 92px; height: 92px;
+  opacity: .95; pointer-events: none; order: 2; margin: -10px -6px -10px 0;
 }
+.hero-star-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* базовое медленное вращение по часовой */
+.hero-star-spin {
+  transform-origin: 50% 50%;
+  animation: heroSpin 26s linear infinite;
+}
+@keyframes heroSpin { from { transform: rotate(0deg);} to { transform: rotate(360deg);} }
+/* редкий режим: разгон → жёлтый круг → взрыв → новая звезда прилетает */
+.hero-star-wrap.rare .hero-star-spin { animation: heroSpinFast .9s cubic-bezier(.3,0,.9,.5) 1 forwards; }
+@keyframes heroSpinFast { from { transform: rotate(0deg);} to { transform: rotate(1440deg);} }
+.hero-ring {
+  transform-origin: 50% 50%; opacity: 0;
+}
+.hero-star-wrap.rare .hero-ring { animation: heroRingIn .9s ease-out .55s 1 forwards; }
+@keyframes heroRingIn { from { opacity: 0; transform: scale(.2);} to { opacity: .95; transform: scale(1);} }
+.hero-star-wrap.boom .hero-ring { animation: heroRingOut .22s ease-in forwards; }
+@keyframes heroRingOut { from { opacity:.95; transform: scale(1);} to { opacity: 0; transform: scale(1.7);} }
+.hero-star-wrap.boom .hero-star-spin,
+.hero-star-wrap.boom .hero-core { opacity: 0; transition: opacity .06s; }
+.hero-star-wrap.reborn .hero-core {
+  animation: heroReborn .55s cubic-bezier(.2,.9,.3,1.2) forwards;
+}
+@keyframes heroReborn {
+  from { opacity: 0; transform: scale(.1) rotate(-200deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.hero-glare { opacity: 0; }
+.hero-glare.on { animation: heroGlare .8s ease-out forwards; }
+@keyframes heroGlare {
+  0% { opacity: 0; transform: scale(.3); }
+  30% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+/* осколки взорвавшейся звезды */
+.hero-burst-star {
+  position: absolute; pointer-events: none; user-select: none;
+  will-change: transform, opacity; opacity: 0;
+  filter: drop-shadow(0 0 4px rgba(251,191,36,.8));
+  z-index: 5;
+}
+/* ══════════════ РУЛЕТКА ══════════════ */
+.rou-red { color: #ff9db0; border-color: rgba(251,77,109,.45); }
+.rou-black { color: #b9c1d9; border-color: rgba(150,160,190,.4); }
+.rou-zero { color: #b9f0c4; border-color: rgba(52,211,153,.4); }
+.rou-wheel-wrap { position: relative; display: grid; place-items: center; margin: 14px 0 4px; }
+.rou-wheel {
+  width: 218px; height: 218px; border-radius: 50%;
+  background:
+    conic-gradient(
+      #e33b57 0deg 168.75deg,   /* 14/24 красных */
+      #dff3e2 168.75deg 175deg, /* зеро */
+      #1a1f33 175deg 343.75deg, /* 14/24 чёрных */
+      #dff3e2 343.75deg 350deg, /* двойное зеро */
+      #e33b57 350deg 360deg);
+  border: 6px solid rgba(255,255,255,.85);
+  box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 0 24px rgba(0,0,0,.4);
+  position: relative; overflow: hidden;
+}
+.rou-inner {
+  position: absolute; inset: 22%;
+  background: radial-gradient(circle at 35% 30%, #2c3152, #141830 70%);
+  border-radius: 50%; border: 2px solid rgba(255,255,255,.25);
+}
+.rou-inner::after {
+  content: '⭐'; position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: 34px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6));
+}
+.rou-wheel { transition: transform 4.8s cubic-bezier(.12,.84,.22,1); }
+.rou-pointer {
+  position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent;
+  border-top: 16px solid #fff; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); z-index: 4;
+}
+.rou-hist { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.rou-hist .rh {
+  width: 22px; height: 22px; border-radius: 50%; font-size: 10px; font-weight: 900;
+  display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2);
+}
+.rou-hist .rh.red { background: #e33b57; }
+.rou-hist .rh.black { background: #1a1f33; color: #fff; }
+.rou-hist .rh.zero { background: #dff3e2; color: #143c24; }
 .hero h1 { font-size: clamp(19px, 5.5vw, 25px); font-weight: 900; line-height: 1.15; }
 .hero p { margin-top: 7px; font-size: 12.5px; color: rgba(255,255,255,.85); }
 .free-strip {
@@ -246,6 +363,14 @@ body {
 .game-card .gc-rtp {
   display: inline-block; margin-top: 9px; font-size: 10px; font-weight: 800;
   background: rgba(0,0,0,.25); border-radius: 999px; padding: 3px 9px; letter-spacing: .4px;
+}
+/* бейдж максимального множителя на карточке игры */
+.game-card .gc-tags { display: flex; gap: 6px; margin-top: 9px; }
+.game-card .gc-tags .gc-rtp { margin-top: 0; }
+.game-card .gc-max {
+  display: inline-block; font-size: 10px; font-weight: 900;
+  color: #ffe08a; background: rgba(251,191,36,.16); border: 1px solid rgba(251,191,36,.4);
+  border-radius: 999px; padding: 2px 9px; letter-spacing: .4px;
 }
 .game-card.wide { grid-column: 1 / -1; display: flex; align-items: center; gap: 15px; }
 .game-card.wide .gc-emoji { margin: 0; font-size: 40px; }
@@ -668,6 +793,23 @@ body {
 <!-- ══════════════ ЭКРАН: ГЛАВНАЯ ══════════════ -->
 <main id="screen-home" class="screen active">
   <section class="hero">
+    <div class="hero-star-wrap" id="heroStarWrap" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <g class="hero-star-spin" id="heroStarSpin">
+          <g class="hero-core" id="heroCore">
+            <path fill="rgba(255,255,255,.9)" d="M50 6l11.7 27.6L92 37.2c1.4.2 2 1.9.9 2.9L70.4 61l5.6 30c.3 1.4-1.2 2.4-2.3 1.7L50 78.5 26.3 92.7c-1.2.7-2.6-.3-2.3-1.7l5.6-30L7.1 40.1c-1.1-1-.5-2.7.9-2.9l30.3-3.6z"/>
+            <path fill="rgba(124,92,255,.35)" d="M50 6l11.7 27.6L92 37.2c1.4.2 2 1.9.9 2.9L70.4 61l5.6 30c.3 1.4-1.2 2.4-2.3 1.7L50 78.5 26.3 92.7c-1.2.7-2.6-.3-2.3-1.7l5.6-30L7.1 40.1c-1.1-1-.5-2.7.9-2.9l30.3-3.6z"/>
+            <!-- блики на концах лучей -->
+            <circle class="hero-glare" data-tip="0" cx="50" cy="6"   r="3.2" fill="#fff8d0"/>
+            <circle class="hero-glare" data-tip="1" cx="92" cy="37.2" r="2.7" fill="#fff8d0"/>
+            <circle class="hero-glare" data-tip="2" cx="76" cy="91" r="3.2" fill="#fff8d0"/>
+            <circle class="hero-glare" data-tip="3" cx="24" cy="91" r="2.7" fill="#fff8d0"/>
+            <circle class="hero-glare" data-tip="4" cx="8"  cy="37.2" r="3.2" fill="#fff8d0"/>
+          </g>
+        </g>
+        <circle class="hero-ring" id="heroRing" cx="50" cy="50" r="46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 289" />
+      </svg>
+    </div>
     <h1>Играй и выигрывай<br>Telegram Stars</h1>
     <p>Ставки и выигрыши — только в звёздах ⭐</p>
   </section>
@@ -687,31 +829,37 @@ body {
       <span class="gc-emoji">😎</span>
       <div class="gc-name">Looksmax</div>
       <div class="gc-desc">Прокачай скин: собери тройку в слоте</div>
-      <span class="gc-rtp">RTP 93%</span>
+      <div class="gc-tags"><span class="gc-max">до ×900</span><span class="gc-rtp">RTP 93%</span></div>
     </article>
     <article class="game-card gc-pink" data-game="upgrade">
       <span class="gc-emoji">🎯</span>
       <div class="gc-name">Апгрейд</div>
       <div class="gc-desc">Крути колесо и множь ставку до ×25</div>
-      <span class="gc-rtp">RTP 93%</span>
+      <div class="gc-tags"><span class="gc-max">до ×25</span><span class="gc-rtp">RTP 93%</span></div>
     </article>
     <article class="game-card gc-gold" data-game="rocket">
       <span class="gc-emoji">🚀</span>
       <div class="gc-name">Ракета</div>
       <div class="gc-desc">Забей до взрыва: раунд идёт сам, множитель растёт</div>
-      <span class="gc-rtp">RTP 95%</span>
+      <div class="gc-tags"><span class="gc-max">до ×10000</span><span class="gc-rtp">RTP 95%</span></div>
     </article>
     <article class="game-card gc-gold" data-game="racket">
       <span class="gc-emoji">🎾</span>
       <div class="gc-name">Ракетка</div>
       <div class="gc-desc">Лови движущуюся зону: 8 ударов до ×30</div>
-      <span class="gc-rtp">НАВЫК</span>
+      <div class="gc-tags"><span class="gc-max">до ×100</span><span class="gc-rtp">НАВЫК</span></div>
     </article>
     <article class="game-card gc-vio" data-game="mines">
       <span class="gc-emoji">💣</span>
       <div class="gc-name">Мины</div>
       <div class="gc-desc">Открывай клетки, не наступи на мину</div>
-      <span class="gc-rtp">RTP 95%</span>
+      <div class="gc-tags"><span class="gc-max">до ×2185</span><span class="gc-rtp">RTP 95%</span></div>
+    </article>
+    <article class="game-card gc-vio" data-game="roulette">
+      <span class="gc-emoji">🎡</span>
+      <div class="gc-name">Рулетка</div>
+      <div class="gc-desc">Красное или чёрное — и два зеро</div>
+      <div class="gc-tags"><span class="gc-max">до ×36</span><span class="gc-rtp">RTP 93%</span></div>
     </article>
   </div>
 
@@ -888,7 +1036,9 @@ body {
             <rect x="15" y="30" width="16" height="4" fill="#8d99b2"/>
           </g>
           <g class="rkt-shock">
-            <path d="M23 2 L31 -4 L29 6 Z M23 2 L15 -4 L17 6 Z" fill="rgba(255,255,255,.5)"/>
+            <!-- жёлтый полукруг-обтекатель носа (виден при «входе в стратосферу») -->
+            <path d="M23 3 A20 20 0 0 1 23 43 A20 20 0 0 0 23 3 Z" fill="rgba(251,191,36,.4)" stroke="rgba(255,243,176,.9)" stroke-width="1.6"/>
+            <path d="M23 8 A15 15 0 0 1 23 38 A15 15 0 0 0 23 8 Z" fill="rgba(255,243,176,.25)"/>
           </g>
           <g class="rkt-smoke">
             <circle cx="23" cy="46" r="3" fill="rgba(200,205,220,.5)"/>
@@ -936,6 +1086,45 @@ body {
   <button class="btn btn-gold btn-block hidden" id="rktCashout" style="margin-top:12px">ЗАБРАТЬ ×—</button>
   <div class="section-title" style="margin-top:18px">🏆 Лучшие результаты · Ракета</div>
   <div class="feed" id="gameFeed-rocket"></div>
+  <div class="bottom-pad"></div>
+</main>
+
+<!-- ══════════════ ЭКРАН: РУЛЕТКА (КРАСНОЕ/ЧЁРНОЕ/ЗЕРО) ══════════════ -->
+<main id="screen-roulette" class="screen">
+  <div class="game-top">
+    <button class="btn btn-ghost btn-sm" data-nav="home">← Игры</button>
+    <h2>🎡 Рулетка</h2>
+  </div>
+  <section class="card bet-box" id="rouControls">
+    <span class="bet-label">Ставка</span>
+    <div class="bet-row">
+      <button class="btn btn-ghost btn-sm" data-bet10="-10">−</button>
+      <input type="number" id="rouBet" class="bet-input" value="50" min="1" inputmode="numeric">
+      <button class="btn btn-ghost btn-sm" data-bet10="10">+</button>
+    </div>
+    <div class="chip-row" data-bets="rou">
+      <button class="chip" data-bet="10">10</button>
+      <button class="chip" data-bet="50">50</button>
+      <button class="chip" data-bet="100">100</button>
+      <button class="chip" data-bet="500">500</button>
+    </div>
+  </section>
+  <section class="card" style="padding:15px">
+    <span class="bet-label">На что ставим</span>
+    <div class="chip-row" id="rouChoices">
+      <button class="chip rou-red" data-choice="red">Красное ×2</button>
+      <button class="chip rou-black" data-choice="black">Чёрное ×2</button>
+      <button class="chip rou-zero" data-choice="zero1">Зеро ×18</button>
+      <button class="chip rou-zero" data-choice="zero2">Двойное зеро ×18</button>
+    </div>
+    <div class="rou-wheel-wrap">
+      <div class="rou-wheel" id="rouWheel"><div class="rou-inner" id="rouInner"></div></div>
+      <div class="rou-pointer"></div>
+    </div>
+    <div class="rou-status slot-status" id="rouStatus">Крути колесо — красное или чёрное</div>
+    <button class="btn btn-primary btn-block" id="rouSpin" style="margin-top:12px">Крутить</button>
+    <div class="rou-hist" id="rouHist"></div>
+  </section>
   <div class="bottom-pad"></div>
 </main>
 
@@ -1010,6 +1199,7 @@ body {
 
 <!-- ══════════════ ЭКРАН: ПОПОЛНЕНИЕ ══════════════ -->
 <main id="screen-topup" class="screen">
+  <button class="btn btn-ghost btn-sm" data-nav="home" style="margin-top:10px">← Игры</button>
   <h2 class="page-title">Пополнение</h2>
   <p class="page-sub">Все способы конвертируются в звёзды ⭐ — единственную валюту внутри. Начисление демо (боевые платежи подключаются через Telegram Payments).</p>
   <div class="paymethods">
@@ -1054,6 +1244,7 @@ body {
 
 <!-- ══════════════ ЭКРАН: ПРОФИЛЬ ══════════════ -->
 <main id="screen-profile" class="screen">
+  <button class="btn btn-ghost btn-sm" data-nav="home" style="margin-top:10px">← Игры</button>
   <h2 class="page-title">Профиль</h2>
   <section class="card profile-card">
     <div class="avatar" id="pAvatar">🙂</div>
@@ -1848,6 +2039,103 @@ $('rkCashout').addEventListener('click', () => {
   if (RK.on && RK.step > 0) rkFinish(true);
 });
 
+// ---------- РУЛЕТКА (красное/чёрное/два зеро) ----------
+// колесо 24 карманов: 14 красных, 14 чёрных, зеро и двойное зеро.
+// Выплаты: цвет ×2, точное зеро ×18 — 30 карманов (14К/14Ч/2зеро), RTP цвета 93.3%.
+const ROU = { spinning: false, choice: 'red', rot: 0, hist: [] };
+const ROU_POCKETS = (() => {
+  // чередуем цвета, 24 кармана; углы: зеро 6.25°, цвета 7.5° (168.75/24)
+  const arr = [];
+  const seq = [];
+  for (let i = 0; i < 24; i++) seq.push(i % 2 ? 'black' : 'red');
+  // вставляем зеро в начало и двойное зеро в середину
+  return { pockets: seq, zeroAt: [0, 12] };
+})();
+const ROU_RESULT = () => {
+  // честное 30-карманное колесо: 14 красных / 14 чёрных / 2 зеро
+  const r = Math.random() * 30;
+  if (r < 14) return 'red';
+  if (r < 28) return 'black';
+  if (r < 29) return 'zero1';
+  return 'zero2';
+};
+function rouChoiceName(c) {
+  return c === 'red' ? 'Красное' : c === 'black' ? 'Чёрное' : c === 'zero1' ? 'Зеро' : 'Двойное зеро';
+}
+document.querySelectorAll('#rouChoices .chip').forEach(c =>
+  c.addEventListener('click', () => {
+    if (BetsLocked()) { beep(180, .06, 'square', .05); return; }
+    ROU.choice = c.dataset.choice;
+    document.querySelectorAll('#rouChoices .chip').forEach(x => x.classList.remove('sel'));
+    c.classList.add('sel');
+  }));
+function rouHistPush(res) {
+  ROU.hist.unshift(res);
+  ROU.hist = ROU.hist.slice(0, 12);
+  const box = $('rouHist');
+  box.innerHTML = '';
+  ROU.hist.forEach(r => {
+    const d = document.createElement('div');
+    const cls = r === 'zero1' || r === 'zero2' ? 'zero' : r;
+    d.className = 'rh ' + cls;
+    d.textContent = r === 'zero1' ? '0' : r === 'zero2' ? '00' : r === 'red' ? 'К' : 'Ч';
+    box.appendChild(d);
+  });
+}
+function rouSpin() {
+  if (ROU.spinning) return;
+  const bet = Math.floor(Number($('rouBet').value) || 0);
+  if (!takeBet(bet, 'Рулетка')) return;
+  ROU.spinning = true;
+  lockBetControls('screen-roulette', true);
+  $('rouControls').classList.add('locked');
+  document.querySelectorAll('#rouChoices .chip').forEach(x => x.classList.add('locked'));
+  const res = ROU_RESULT();
+  // карман → угол: зеро фикс (0°/168.75°), цвета шагом 7.5°
+  let angle;
+  if (res === 'zero1') angle = 168.75 / 2;
+  else if (res === 'zero2') angle = 168.75 + 175 / 2;
+  else {
+    // индекс кармана цвета: пропускаем сектора зеро
+    const idx = Math.floor(Math.random() * 14) + (res === 'red' ? 0 : 14);
+    const skip = (res === 'red' ? 0 : 1) * 6.25; // после зеро/двойного сдвиг
+    angle = skip + idx * 7.5 + 3.75;
+  }
+  const full = 5 * 360 + Math.floor(Math.random() * 360);
+  const target = full - (angle - 90); // -90: указатель сверху
+  ROU.rot += target;
+  $('rouWheel').style.transform = `rotate(${ROU.rot}deg)`;
+  const st = $('rouStatus');
+  st.className = 'slot-status';
+  st.textContent = 'Колесо крутится…';
+  const tickInt = setInterval(sTick, 160);
+  setTimeout(() => clearInterval(tickInt), 4600);
+  setTimeout(() => {
+    ROU.spinning = false;
+    lockBetControls('screen-roulette', false);
+    $('rouControls').classList.remove('locked');
+    document.querySelectorAll('#rouChoices .chip').forEach(x => x.classList.remove('locked'));
+    rouHistPush(res);
+    const win = res === ROU.choice;
+    if (win) {
+      const mult = (res === 'red' || res === 'black') ? 2 : 18;
+      const payout = Math.floor(bet * mult);
+      payWin(payout, `Рулетка — ${rouChoiceName(res)} ×${mult}`);
+      bumpBalance();
+      st.className = 'slot-status win';
+      st.textContent = `Выпало: ${rouChoiceName(res)} → ⭐ ${fmt(payout)}`;
+      sWin(mult >= 18);
+    } else {
+      save(); renderAll();
+      st.className = 'slot-status';
+      st.textContent = `Выпало: ${rouChoiceName(res)} — мимо`;
+      sLose();
+    }
+  }, 4900);
+}
+$('rouSpin').addEventListener('click', rouSpin);
+bindBetControls('rouBet');
+
 // ---------- МИНЫ ----------
 const MN = { on: false, bet: 0, mines: 3, mineSet: new Set(), opened: new Set() };
 let mnChoice = 3;
@@ -2067,11 +2355,11 @@ function rktSvgRender() {
 function rktFx(m) {
   const stage = $('rktStage');
   const rocket = $('rktRocket');
-  // огонёк: ×1 → едва тлеет, ×2 → ×1.6, ×10+ → ×2.3 + тряска
-  rocket.style.setProperty('--flame', Math.min(2.3, .45 + Math.log(Math.max(1, m)) * .55));
-  // шлейф-дым появляется с ×2
+  // пламя: появляется с ×2, дальше плавно растёт до ×2.3 к ×10+
+  const flame = m < 2 ? 0 : Math.min(2.3, .5 + Math.log(Math.max(1, m - 1)) * .62);
+  rocket.style.setProperty('--flame', flame);
   rocket.style.setProperty('--smoke', m >= 2 ? .8 : 0);
-  // «вход в стратосферу» (шок-конус у носа) с ×3, ярче к ×5
+  // жёлтый полукруг-обтекатель на носу с ×3, плотнее к ×5
   const shock = m >= 3 ? Math.min(1, (m - 3) / 2) : 0;
   rocket.style.setProperty('--shock', shock);
   rocket.style.setProperty('--shock-s', .3 + shock * .8);
@@ -2253,6 +2541,88 @@ document.querySelector('[data-game="rocket"]').addEventListener('click', () => {
   if (!RKT.joined) rktPlayersRender();
 }, true);
 $('rktBet') && bindBetControls('rktBet');
+
+// ---------- ЖИВАЯ ЗВЕЗДА ГЕРОЯ ----------
+(function heroStar() {
+  const wrap = $('heroStarWrap');
+  if (!wrap) return;
+  const glares = wrap.querySelectorAll('.hero-glare');
+
+  // 1) постоянный режим: случайные блики на концах лучей
+  function glareBlink() {
+    const g = glares[Math.floor(Math.random() * glares.length)];
+    g.classList.remove('on');
+    void g.getBBox; // reflow
+    requestAnimationFrame(() => g.classList.add('on'));
+    setTimeout(() => g.classList.remove('on'), 900);
+    setTimeout(glareBlink, 700 + Math.random() * 1600);
+  }
+  glareBlink();
+
+  // 2) редкий режим — не чаще раза в час: разгон → круг → взрыв → новая звезда
+  const RARE_MS = 60 * 60 * 1000;
+  let lastRare = Number(localStorage.getItem('starup_hero_rare')) || 0;
+
+  function spawnBurstStar(x, y, size, hue) {
+    // маленькая звезда-осколок: летит с гравитацией, гаснет
+    const el = document.createElement('div');
+    el.className = 'hero-burst-star';
+    el.textContent = '⭐';
+    el.style.cssText = `left:${x}px; top:${y}px; font-size:${size}px; filter:hue-rotate(${hue}deg);`;
+    wrap.appendChild(el);
+    const vx = (Math.random() - .5) * 260;   // px/s в стороны
+    const vy = -(80 + Math.random() * 190);   // вверх, потом упадёт под гравитацией
+    const g = 560;                            // px/s² — тянет вниз
+    const t0 = performance.now();
+    (function fly() {
+      const t = (performance.now() - t0) / 1000;
+      el.style.transform = `translate(${vx * t}px, ${vy * t + .5 * g * t * t}px) rotate(${vx * t * 4}deg) scale(${Math.max(0, 1 - t / 1.5)})`;
+      el.style.opacity = Math.max(0, 1 - t / 1.4);
+      if (t < 1.5) requestAnimationFrame(fly); else el.remove();
+    })();
+  }
+
+  function rareSequence() {
+    if (wrap.classList.contains('rare') || wrap.classList.contains('boom')) return;
+    wrap.classList.add('rare');                     // разгон вращения + жёлтый круг
+    lastRare = Date.now();
+    try { localStorage.setItem('starup_hero_rare', String(lastRare)); } catch (e) {}
+    setTimeout(() => {
+      // ВЗРЫВ: кольцо гаснет, звезда исчезает, осколки летят с гравитацией
+      wrap.classList.remove('rare');
+      wrap.classList.add('boom');
+      const r = wrap.getBoundingClientRect();
+      for (let i = 0; i < 14; i++) {
+        spawnBurstStar(r.width / 2 + (Math.random() - .5) * 30,
+                       r.height / 2 + (Math.random() - .5) * 30,
+                       9 + Math.random() * 9,
+                       Math.floor(Math.random() * 40) - 20);
+      }
+      beep(160, .5, 'sawtooth', .12);
+      setTimeout(() => {
+        // новая звезда прилетает на место, включается постоянная анимация
+        wrap.classList.remove('boom');
+        wrap.classList.add('reborn');
+        setTimeout(() => wrap.classList.remove('reborn'), 700);
+      }, 900);
+    }, 1500);
+  }
+
+  // новый визит: отсчёт часа ведём с момента запуска, а не с 1970-го
+  if (!lastRare) {
+    lastRare = Date.now();
+    try { localStorage.setItem('starup_hero_rare', String(lastRare)); } catch (e) {}
+  }
+  // цикл: проверяем раз в 20с; допустимо не чаще раза в час, случайный сдвиг
+  function rareLoop() {
+    const due = Date.now() - lastRare > RARE_MS + Math.random() * 10 * 60 * 1000;
+    if (due && !document.hidden && $('screen-home').classList.contains('active')) rareSequence();
+    setTimeout(rareLoop, 20000);
+  }
+  rareLoop();
+  // ручной запуск для тестов/демо: window.__heroRare()
+  window.__heroRare = rareSequence;
+})();
 
 // ---------- БЕСПЛАТНЫЙ КЕЙС ----------
 const FREE_CD = 24 * 60 * 60 * 1000;
